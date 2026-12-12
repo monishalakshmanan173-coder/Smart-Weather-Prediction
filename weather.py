@@ -4,18 +4,38 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-API_KEY = os.getenv("OPENWEATHER_KEY")
-
 BASE_URL = "https://api.openweathermap.org/data/2.5/weather"
+FORECAST_URL = "https://api.openweathermap.org/data/2.5/forecast"
+
+
+def get_api_key():
+    # First check local .env file
+    api_key = os.getenv("OPENWEATHER_KEY")
+
+    if api_key:
+        return api_key
+
+    # Then check Streamlit Cloud Secrets
+    try:
+        import streamlit as st
+        api_key = st.secrets.get("OPENWEATHER_KEY")
+        if api_key:
+            return api_key
+    except Exception:
+        pass
+
+    return None
 
 
 def get_weather(city):
-    if not API_KEY:
-        return {"error": "API key not found. Check your .env file."}
+    api_key = get_api_key()
+
+    if not api_key:
+        return {"error": "API key not found. Check Streamlit Secrets."}
 
     params = {
         "q": city,
-        "appid": API_KEY,
+        "appid": api_key,
         "units": "metric"
     }
 
@@ -27,10 +47,10 @@ def get_weather(city):
         )
 
         if response.status_code == 404:
-            return {"error": "City not found. Try another city."}
+            return {"error": "City not found."}
 
         if response.status_code == 401:
-            return {"error": "Invalid API key or key not activated."}
+            return {"error": "Invalid API key."}
 
         response.raise_for_status()
 
@@ -51,21 +71,22 @@ def get_weather(city):
     except requests.exceptions.RequestException:
         return {"error": "Network error. Check your internet connection."}
 
-def get_forecast(city):
-    if not API_KEY:
-        return {"error": "API key not found."}
 
-    forecast_url = "https://api.openweathermap.org/data/2.5/forecast"
+def get_forecast(city):
+    api_key = get_api_key()
+
+    if not api_key:
+        return {"error": "API key not found. Check Streamlit Secrets."}
 
     params = {
         "q": city,
-        "appid": API_KEY,
+        "appid": api_key,
         "units": "metric"
     }
 
     try:
         response = requests.get(
-            forecast_url,
+            FORECAST_URL,
             params=params,
             timeout=10
         )
