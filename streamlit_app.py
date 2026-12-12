@@ -28,42 +28,19 @@ h1, h2, h3, h4, p, label {
     color: #F5F8FF !important;
 }
 
-.weather-card {
-    background: linear-gradient(120deg, #173B63, #102B4E);
-    padding: 30px;
-    border-radius: 20px;
-    border: 1px solid #315579;
-    margin-bottom: 20px;
-}
-
-.weather-temp {
-    font-size: 55px;
-    font-weight: bold;
-    color: white;
-}
-
-.metric-card {
+div[data-testid="stMetric"] {
     background: #19395D;
-    padding: 20px 10px;
+    padding: 18px;
     border-radius: 16px;
-    text-align: center;
     border: 1px solid #315579;
-    min-height: 120px;
 }
 
-.metric-value {
-    font-size: 25px;
-    font-weight: bold;
-    color: white;
+div[data-testid="stMetricLabel"] {
+    color: #F5F8FF !important;
 }
 
-.forecast-card {
-    background: #19395D;
-    padding: 18px 8px;
-    border-radius: 15px;
-    text-align: center;
-    border: 1px solid #315579;
-    min-height: 170px;
+div[data-testid="stMetricValue"] {
+    color: white !important;
 }
 
 div.stButton > button {
@@ -86,7 +63,6 @@ div.stButton > button:hover {
 # ---------------- WEATHER ICON ----------------
 
 def get_icon(description):
-
     description = str(description).lower()
 
     if "thunder" in description:
@@ -131,12 +107,8 @@ if "forecast_data" not in st.session_state:
 # ---------------- HEADER ----------------
 
 st.title("🌤️ Smart Weather Dashboard")
-
 st.write("Your daily weather companion")
-
-st.caption(
-    "Live weather updates, forecasts and weather insights."
-)
+st.caption("Live weather updates, forecasts and weather insights.")
 
 st.markdown("---")
 
@@ -166,7 +138,6 @@ with st.form("weather_search"):
 if search:
 
     if not city.strip():
-
         st.warning("Please enter a city name.")
 
     else:
@@ -179,40 +150,34 @@ if search:
         with st.spinner("Fetching live weather..."):
 
             try:
-
                 current = get_weather(search_city)
                 forecast = get_forecast(search_city)
 
                 if current.get("error"):
-
                     st.error(current["error"])
 
                 elif forecast.get("error"):
-
                     st.error(forecast["error"])
 
                 else:
-
                     st.session_state.weather_data = current
                     st.session_state.forecast_data = forecast
 
-                    st.session_state.history.insert(
-                        0, current.get("city", city.strip())
-                    )
+                    searched_name = current.get("city", city.strip())
 
-                    st.session_state.history = (
-                        st.session_state.history[:5]
-                    )
+                    if searched_name in st.session_state.history:
+                        st.session_state.history.remove(searched_name)
+
+                    st.session_state.history.insert(0, searched_name)
+                    st.session_state.history = st.session_state.history[:5]
 
             except Exception as e:
-
                 st.error(f"Something went wrong: {e}")
 
 
 # ---------------- DISPLAY WEATHER ----------------
 
 weather = st.session_state.weather_data
-
 forecast_data = st.session_state.forecast_data
 
 
@@ -226,30 +191,26 @@ if weather:
     description = weather.get("description", "Unknown")
     feels_like = weather.get("feels_like")
 
-    temperature_text = (
-        f"{temperature:.1f}°C"
-        if temperature is not None else "N/A"
-    )
+    st.container(border=True)
 
-    feels_text = (
-        f"{feels_like:.1f}°C"
-        if feels_like is not None else "N/A"
-    )
+    with st.container(border=True):
 
-    st.markdown(f"""
-    <div class="weather-card">
-        <h2>📍 {weather.get('city', 'Unknown')},
-        {weather.get('country', '')}</h2>
+        st.markdown(
+            f"## 📍 {weather.get('city', 'Unknown')}, "
+            f"{weather.get('country', '')}"
+        )
 
-        <div class="weather-temp">
-            {get_icon(description)} {temperature_text}
-        </div>
+        st.title(
+            f"{get_icon(description)} "
+            f"{temperature:.1f}°C"
+            if temperature is not None
+            else "Temperature unavailable"
+        )
 
-        <h3>{str(description).title()}</h3>
+        st.subheader(str(description).title())
 
-        <p>Feels Like: {feels_text}</p>
-    </div>
-    """, unsafe_allow_html=True)
+        if feels_like is not None:
+            st.write(f"Feels Like: {feels_like:.1f}°C")
 
 
     # ---------------- WEATHER METRICS ----------------
@@ -261,26 +222,31 @@ if weather:
     pressure = weather.get("pressure")
     visibility = weather.get("visibility")
 
-    metrics = [
-        ("💧 Humidity", f"{humidity}%" if humidity is not None else "N/A"),
-        ("🌬️ Wind Speed", f"{wind} m/s" if wind is not None else "N/A"),
-        ("🌡️ Pressure", f"{pressure} hPa" if pressure is not None else "N/A"),
-        ("👁️ Visibility", f"{visibility:.1f} km" if visibility is not None else "N/A")
-    ]
+    col1, col2, col3, col4 = st.columns(4)
 
-    cols = st.columns(4)
+    with col1:
+        st.metric(
+            "💧 Humidity",
+            f"{humidity}%" if humidity is not None else "N/A"
+        )
 
-    for col, (label, value) in zip(cols, metrics):
+    with col2:
+        st.metric(
+            "🌬️ Wind Speed",
+            f"{wind} m/s" if wind is not None else "N/A"
+        )
 
-        with col:
+    with col3:
+        st.metric(
+            "🌡️ Pressure",
+            f"{pressure} hPa" if pressure is not None else "N/A"
+        )
 
-            st.markdown(f"""
-            <div class="metric-card">
-                <h4>{label}</h4>
-                <div class="metric-value">{value}</div>
-            </div>
-            """, unsafe_allow_html=True)
-
+    with col4:
+        st.metric(
+            "👁️ Visibility",
+            f"{visibility:.1f} km" if visibility is not None else "N/A"
+        )
 
     st.markdown("---")
 
@@ -300,7 +266,6 @@ if weather:
             daily_data = defaultdict(list)
 
             for item in forecast_list:
-
                 date = item.get("dt_txt", "")[:10]
 
                 if date:
@@ -310,9 +275,7 @@ if weather:
 
             forecast_cols = st.columns(5)
 
-            for col, (date, items) in zip(
-                forecast_cols, daily_items
-            ):
+            for col, (date, items) in zip(forecast_cols, daily_items):
 
                 with col:
 
@@ -340,16 +303,15 @@ if weather:
                     except ValueError:
                         display_date = date
 
-                    st.markdown(f"""
-                    <div class="forecast-card">
-                        <h4>{display_date}</h4>
-                        <h1>{get_icon(weather_description)}</h1>
-                        <h3>{avg_temp:.1f}°C</h3>
-                        <p>{weather_description.title()}</p>
-                        <p>{min(temps):.1f}° / {max(temps):.1f}°</p>
-                    </div>
-                    """, unsafe_allow_html=True)
-
+                    with st.container(border=True):
+                        st.markdown(f"**{display_date}**")
+                        st.title(get_icon(weather_description))
+                        st.metric("Average", f"{avg_temp:.1f}°C")
+                        st.caption(weather_description.title())
+                        st.caption(
+                            f"Low {min(temps):.1f}° / "
+                            f"High {max(temps):.1f}°"
+                        )
 
             st.markdown("---")
 
@@ -364,9 +326,7 @@ if weather:
 
                 hourly_data.append({
                     "Time": item.get("dt_txt", ""),
-                    "Temperature": item.get(
-                        "main", {}
-                    ).get("temp")
+                    "Temperature": item.get("main", {}).get("temp")
                 })
 
             if hourly_data:
@@ -397,7 +357,6 @@ if weather:
                     fig,
                     use_container_width=True
                 )
-
 
             st.markdown("---")
 
@@ -442,18 +401,15 @@ if weather:
                 )
 
         else:
-
             st.warning("Forecast data is empty.")
 
     else:
-
         st.warning("Unable to load forecast information.")
 
 
 # ---------------- SEARCH HISTORY ----------------
 
 st.markdown("---")
-
 st.subheader("🕘 Recent Searches")
 
 if st.session_state.history:
@@ -461,11 +417,9 @@ if st.session_state.history:
     for index, searched_city in enumerate(
         st.session_state.history, 1
     ):
-
         st.write(f"{index}. 📍 {searched_city}")
 
 else:
-
     st.caption("Your recent city searches will appear here.")
 
 
